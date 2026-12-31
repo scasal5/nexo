@@ -88,7 +88,7 @@ public final class InspectionPlanner {
                 || resolution.ancestorChain().contains("java/lang/Record");
         Set<String> forbidden = new LinkedHashSet<>(hierarchy.visibleInheritedMemberNames(internalName));
         for (MemberSymbol member : symbols.members()) forbidden.add(member.name());
-        NameAllocator allocator = new NameAllocator(forbidden);
+        NameAllocator allocator = new NameAllocator(forbidden, config.rename().alphabet());
         var candidates = symbols.members().stream()
                 .filter(MemberSymbol::isPrivate)
                 .filter(m -> m.kind() == MemberKind.FIELD ? config.rename().privateFields()

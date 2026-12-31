@@ -13,6 +13,7 @@ application {
 dependencies {
     implementation(project(":core"))
     implementation(libs.gson)
+    implementation(libs.cfr)
     implementation(project(":bytecode"))
 
     testImplementation(libs.junit.jupiter)

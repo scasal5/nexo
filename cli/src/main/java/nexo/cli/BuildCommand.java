@@ -6,6 +6,7 @@ import nexo.bytecode.JarTransformer;
 import nexo.core.config.ConfigParser;
 import nexo.core.config.NexoConfig;
 import nexo.core.plan.PlanEntry;
+import nexo.core.plan.NameAllocator;
 
 import nexo.cli.Mapping.Change;
 import java.io.*;
@@ -39,7 +40,9 @@ final class BuildCommand {
         String filename = config.input().getFileName().toString().replaceFirst("(?i)[.]jar$", "") + "-obf.jar";
         Path jar = stage.resolve(filename);
         try {
-            JarTransformer.write(config.input(), jar, Map.copyOf(names), config.preserveLineNumbers());
+            JarTransformer.write(config.input(), jar, Map.copyOf(names), config.preserveLineNumbers(),
+                    analysis.included(), config.rename().locals(), config.rename().integerExpressions(),
+                    () -> new NameAllocator(Set.of("this"), config.rename().alphabet())::next);
             var result = InspectCommand.analyze(new NexoConfig(config.schemaVersion(), jar, dir,
                     config.classpath(), config.targetRelease(), config.include(), config.keep(),
                     config.rename(), config.preserveLineNumbers(), config.configDir()));

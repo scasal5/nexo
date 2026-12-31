@@ -95,12 +95,20 @@ public final class ConfigParser {
         }
         Map<String, Object> renameMap = (Map<String, Object>) renameRaw;
         for (String key : renameMap.keySet()) {
-            if (!Set.of("privateMethods", "privateFields").contains(key)) {
+            if (!Set.of("privateMethods", "privateFields", "alphabet", "locals", "integerExpressions").contains(key)) {
                 throw new ConfigException("Clave desconocida: rename." + key);
             }
         }
         boolean privateMethods = requireBoolean(renameMap, "privateMethods", "rename.privateMethods");
         boolean privateFields = requireBoolean(renameMap, "privateFields", "rename.privateFields");
+
+        String alphabet = renameMap.containsKey("alphabet") ? requireString(renameMap, "alphabet") : "latin";
+        if (!Set.of("latin", "arabic", "chinese").contains(alphabet)) {
+            throw new ConfigException("rename.alphabet debe ser latin, arabic o chinese");
+        }
+        boolean locals = renameMap.containsKey("locals") && requireBoolean(renameMap, "locals", "rename.locals");
+        boolean expressions = renameMap.containsKey("integerExpressions")
+                && requireBoolean(renameMap, "integerExpressions", "rename.integerExpressions");
 
         boolean preserveLineNumbers = requireBoolean(map, "preserveLineNumbers", "preserveLineNumbers");
 
@@ -120,7 +128,7 @@ public final class ConfigParser {
                 targetRelease,
                 List.copyOf(include),
                 List.copyOf(keep),
-                new NexoConfig.RenameConfig(privateMethods, privateFields),
+                new NexoConfig.RenameConfig(privateMethods, privateFields, alphabet, locals, expressions),
                 preserveLineNumbers,
                 configDir);
     }

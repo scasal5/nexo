@@ -10,3 +10,4 @@ asm-commons = { module = "org.ow2.asm:asm-commons", version.ref = "asm" }
 asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
 asm-analysis = { module = "org.ow2.asm:asm-analysis", version.ref = "asm" }
 gson = { module = "com.google.code.gson:gson", version = "2.12.1" }
+cfr = { module = "org.benf:cfr", version = "0.152" }

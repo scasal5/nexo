@@ -13,10 +13,21 @@ public final class NameAllocator {
 
     private final Set<String> forbidden;
     private final Set<String> allocatedThisClass = new LinkedHashSet<>();
+    private final String letters;
     private int next = 0;
 
     public NameAllocator(Set<String> forbiddenNames) {
+        this(forbiddenNames, "latin");
+    }
+
+    public NameAllocator(Set<String> forbiddenNames, String alphabet) {
         this.forbidden = Set.copyOf(forbiddenNames);
+        this.letters = switch (alphabet) {
+            case "latin" -> "abcdefghijklmnopqrstuvwxyz";
+            case "arabic" -> "ابتثجحخدذرزسشصضطظعغفقكلمنهوي";
+            case "chinese" -> "甲乙丙丁戊己庚辛壬癸天地玄黄宇宙洪荒日月星辰";
+            default -> throw new IllegalArgumentException("Alfabeto desconocido: " + alphabet);
+        };
     }
 
     public String next() {
@@ -29,12 +40,12 @@ public final class NameAllocator {
     }
 
     /** a, b, ..., z, aa, ab, ..., az, ba, ... (como las columnas de una planilla). */
-    private static String sequence(int index) {
+    private String sequence(int index) {
         StringBuilder sb = new StringBuilder();
         int n = index;
         do {
-            sb.append((char) ('a' + (n % 26)));
-            n = n / 26 - 1;
+            sb.append(letters.charAt(n % letters.length()));
+            n = n / letters.length() - 1;
         } while (n >= 0);
         return sb.reverse().toString();
     }

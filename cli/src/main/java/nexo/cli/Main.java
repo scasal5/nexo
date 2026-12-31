@@ -2,6 +2,8 @@ package nexo.cli;
 
 import nexo.core.config.ConfigException;
 
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /** CLI de inspección, transformación y diagnóstico. */
@@ -15,13 +17,20 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        System.exit(run(args, System.out, System.err));
+        // Preserve Unicode identifiers even when Windows redirects to a legacy code page.
+        var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        var err = new PrintStream(System.err, true, StandardCharsets.UTF_8);
+        int exit = run(args, out, err);
+        out.flush();
+        err.flush();
+        System.exit(exit);
     }
 
     static int run(String[] args, java.io.PrintStream out, java.io.PrintStream err) {
         if (args.length == 0) {
             err.println("Uso: nexo <inspect|build> --config <archivo>");
             err.println(RetraceCommand.USAGE);
+            err.println(PreviewCommand.USAGE);
             return EXIT_CONFIG_ERROR;
         }
         try {
@@ -35,6 +44,7 @@ public final class Main {
                     if (args[0].equals("build")) new BuildCommand().run(configPath, out);
                     else new InspectCommand().run(configPath, out);
                 }
+                case "preview" -> new PreviewCommand().run(args, out);
                 case "retrace" -> new RetraceCommand().run(args, out, err);
                 default -> {
                     err.println("Comando desconocido: " + args[0]);

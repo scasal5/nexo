@@ -20,12 +20,17 @@ final class InspectCommand {
     void run(Path configPath, PrintStream out) throws IOException {
         NexoConfig config = ConfigParser.parseFile(configPath);
         var result = analyze(config);
+        var options = config.rename();
+        if (options.locals() || options.integerExpressions()) {
+            out.printf("Opciones: alphabet=%s locals=%s integerExpressions=%s (%d clases incluidas)%n",
+                    options.alphabet(), options.locals(), options.integerExpressions(), result.included().size());
+        }
         for (PlanEntry entry : result.plan()) out.println(entry);
         out.printf("%n%d clase(s) en el JAR de entrada, %d línea(s) en el plan.%n",
                 result.count(), result.plan().size());
     }
 
-    record Analysis(int count, List<PlanEntry> plan) {}
+    record Analysis(int count, List<PlanEntry> plan, java.util.Set<String> included) {}
 
     static Analysis analyze(NexoConfig config) throws IOException {
 
@@ -35,7 +40,15 @@ final class InspectCommand {
         RuleSet rules = new RuleSet(config.include(), config.keep());
         InspectionPlanner planner = new InspectionPlanner(index, rules, config);
 
-        return new Analysis(index.classesFromInputJar().size(), planner.plan(mainClassDotted));
+        var classes = index.classesFromInputJar();
+        var included = new java.util.TreeSet<String>();
+        for (var name : classes.keySet()) {
+            var dotted = name.replace('/', '.');
+            if (!dotted.equals(mainClassDotted) && rules.classify(dotted).kind() == RuleSet.Kind.INCLUDE) {
+                included.add(name);
+            }
+        }
+        return new Analysis(classes.size(), planner.plan(mainClassDotted), java.util.Set.copyOf(included));
     }
 
     private static String readMainClass(Path jarPath) throws IOException {
