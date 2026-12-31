@@ -55,6 +55,22 @@ jobs:
           cmp out1/report.json out2/report.json
           grep -q 'descuento' out1/mapping.json
           sha256sum -c original.sha256
+      - name: Retrace a real exception and reject a mismatched JAR
+        shell: bash
+        run: |
+          set -eu
+          cli=cli/build/install/nexo/bin/nexo
+          original=examples/demo/build/libs/demo.jar
+          transformed=out1/demo-obf.jar
+          if java -jar "$original" error 2> original.log; then exit 1; fi
+          if java -jar "$transformed" error 2> raw.log; then exit 1; fi
+          grep -Fq 'Precios.descuento(Precios.java:' original.log
+          if cmp -s original.log raw.log; then exit 1; fi
+          bash "$cli" retrace --mapping out1/mapping.json --trace raw.log --jar "$transformed" > restored.log
+          cmp original.log restored.log
+          if bash "$cli" retrace --mapping out1/mapping.json --trace raw.log --jar "$original" > rejected.log 2> reason.log; then exit 1; fi
+          test ! -s rejected.log
+          grep -q 'SHA-256' reason.log
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:

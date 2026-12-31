@@ -11,12 +11,6 @@ public class Factura {
     private final Precios precios = new Precios();
 
     public int total(int monto, boolean conDescuentoPorcentual) {
-        if (monto < 0) {
-            // Caso de error intencional: valida el criterio de aceptación
-            // "Diagnóstico" (ver ROADMAP.md, Hito 3) — esta excepción tiene
-            // que poder reconstruirse hasta esta línea vía retrace.
-            throw new IllegalArgumentException("El monto no puede ser negativo: " + monto);
-        }
         return precios.calcular(monto, conDescuentoPorcentual);
     }
 }

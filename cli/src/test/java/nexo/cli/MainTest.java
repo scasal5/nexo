@@ -39,16 +39,6 @@ class MainTest {
     }
 
     @Test
-    void retraceDevuelveNoImplementado() {
-        for (String comando : new String[] {"retrace"}) {
-            var err = new ByteArrayOutputStream();
-            int code = Main.run(new String[] {comando}, new PrintStream(new ByteArrayOutputStream()),
-                    new PrintStream(err));
-            assertEquals(Main.EXIT_NOT_IMPLEMENTED, code, comando + " no debería fingir estar implementado");
-        }
-    }
-
-    @Test
     void configuracionInvalidaPorFaltaDeTargetReleaseDaErrorAccionable(@TempDir Path dir) throws IOException {
         Path input = dir.resolve("demo.jar");
         Files.writeString(input, "no hace falta que sea un jar real para este caso");

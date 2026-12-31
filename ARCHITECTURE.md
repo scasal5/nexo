@@ -19,3 +19,11 @@ El plan conserva el propietario, nombre y descriptor originales de cada miembro.
 Se conservan los campos de clases serializables y records, los callbacks de serialización, los miembros sintéticos y los destinos referenciados desde clases con deserialización de lambdas. Esta última regla puede conservar más símbolos de los necesarios. Los campos privados de otras clases requieren activación explícita.
 
 El manifiesto se escribe primero, el resto de las entradas en orden estable y con fecha fija. El mapa ordenado incluye los hashes SHA-256 de entrada y salida. El directorio temporal se mueve al destino solo después de validar la salida. No se reemplazan directorios existentes.
+
+## Diagnóstico
+
+🔒 **Contrato de diseño.** Los comandos comparten el esquema 1 de mapping.json. El índice inverso usa clase y nombre final de método. Los campos quedan fuera del índice. Se preservan los prefijos de módulo y cargador, las líneas desconocidas, los mensajes de excepción y los finales de línea. Ante más de un candidato se mantiene la trama original y se listan las firmas ordenadas.
+
+🧪 **Pruebas reproducibles.** Ejecutá `./gradlew :cli:test --tests nexo.cli.RetraceTest` en JDK 21. La prueba compila dos sobrecargas con y sin información de depuración, genera un JAR transformado, fuerza una excepción y compara la traza reconstruida con la original. El workflow también prueba la distribución instalada.
+
+❓ **Límites.** El hash compara el archivo proporcionado con el valor guardado en el mapa. No autentica el origen del mapa ni prueba qué binario produjo una traza aislada. Se admiten tramas estándar de Java en texto UTF-8. Los formatos de logging con prefijos personalizados, el inlining y la recuperación de líneas eliminadas quedan fuera de alcance. Se leen el mapa y la traza completos en memoria.

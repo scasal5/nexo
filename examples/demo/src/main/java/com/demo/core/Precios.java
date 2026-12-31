@@ -16,10 +16,12 @@ public class Precios extends BaseCalculo {
     }
 
     private int descuento(int precio) {
+        if (precio < 0) throw new IllegalArgumentException("El monto no puede ser negativo: " + precio);
         return precio - (precio / 10);
     }
 
     private int descuento(int precio, int fijo) {
+        if (precio < 0) throw new IllegalArgumentException("El monto no puede ser negativo: " + precio);
         return precio - fijo;
     }
 }
