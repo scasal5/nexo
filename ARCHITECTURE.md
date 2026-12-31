@@ -33,3 +33,11 @@ El manifiesto se escribe primero, el resto de las entradas en orden estable y co
 El conjunto de clases sigue las reglas include y keep y excluye el punto de entrada declarado en el manifiesto. La política de nombres usa letras visibles, sin controles bidireccionales. Los nombres locales se asignan por método y los parámetros se asocian a sus slots JVM, contando dos para long y double. El mapa de retrace sigue describiendo miembros.
 
 Las cargas ICONST, BIPUSH, SIPUSH y LDC de tipo Integer se expanden con aritmética de 32 bits. ASM recalcula la profundidad máxima de pila. La vista compacta lee clases del JAR indicado, sin resolver rutas de archivos del usuario. Procesa los tokens de CFR para conservar espacios dentro de los literales. No es una exportación de fuentes recompilables.
+
+## Contratos de evolución
+
+🔒 El índice contiene referencias agregadas por clase. El planificador reserva nombres y aplica reglas keep por clase o paquete. Un índice de referencias no demuestra qué métodos se ejecutan. El análisis de uso queda separado del plan de transformación.
+
+🧪 [CompactTest](cli/src/test/java/nexo/cli/CompactTest.java) contrasta los nombres guardados en la clase, la salida de CFR y el resultado de ejecutar una muestra controlada. La [CI de referencia](https://github.com/scasal5/nexo/actions/runs/53027584347) ejercitó este flujo.
+
+❓ Sigue abierta la cobertura de contratos dinámicos para una futura eliminación opcional. Los límites y criterios de aceptación se mantienen en la [hoja de ruta](ROADMAP.md).
