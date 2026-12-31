@@ -4,7 +4,7 @@ import nexo.core.config.ConfigException;
 
 import java.nio.file.Path;
 
-/** CLI mínima de Hito 1: solo "inspect" está implementado de verdad. */
+/** CLI de inspección y transformación. */
 public final class Main {
 
     public static final int EXIT_OK = 0;
@@ -29,8 +29,7 @@ public final class Main {
         Path configPath = findConfigArg(args);
 
         return switch (command) {
-            case "inspect" -> runInspect(configPath, out, err);
-            case "build" -> notImplementedYet("build", err);
+            case "inspect", "build" -> execute(command, configPath, out, err);
             case "retrace" -> notImplementedYet("retrace", err);
             default -> {
                 err.println("Comando desconocido: '" + command + "'. Comandos válidos: inspect, build, retrace");
@@ -39,16 +38,17 @@ public final class Main {
         };
     }
 
-    private static int runInspect(Path configPath, java.io.PrintStream out, java.io.PrintStream err) {
+    private static int execute(String command, Path configPath, java.io.PrintStream out, java.io.PrintStream err) {
         if (configPath == null) {
-            err.println("Falta --config <archivo> para 'inspect'");
+            err.println("Falta --config <archivo> para " + command);
             return EXIT_CONFIG_ERROR;
         }
         try {
-            new InspectCommand().run(configPath, out);
+            if (command.equals("build")) new BuildCommand().run(configPath, out);
+            else new InspectCommand().run(configPath, out);
             return EXIT_OK;
-        } catch (ConfigException e) {
-            err.println("Error de configuración: " + e.getMessage());
+        } catch (ConfigException | java.io.IOException e) {
+            err.println("Error de configuración o entrada: " + e.getMessage());
             return EXIT_CONFIG_ERROR;
         } catch (Exception e) {
             err.println("Error inesperado: " + e.getMessage());
@@ -57,8 +57,8 @@ public final class Main {
     }
 
     private static int notImplementedYet(String command, java.io.PrintStream err) {
-        err.println("'" + command + "' no está implementado todavía: Hito 1 (Inspección) es el único hito"
-                + " implementado. Ver ROADMAP.md.");
+        err.println("'" + command + "' no está implementado todavía: ver el hito 3"
+                + " en ROADMAP.md.");
         return EXIT_NOT_IMPLEMENTED;
     }
 

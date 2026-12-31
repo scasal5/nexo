@@ -5,6 +5,9 @@
 dependencies {
     implementation(libs.asm)
     implementation(libs.asm.tree)
+    implementation(libs.asm.commons)
+    implementation(libs.asm.util)
+    implementation(libs.asm.analysis)
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")

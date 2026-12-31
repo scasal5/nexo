@@ -1,7 +1,3 @@
-// Comandos, configuración y códigos de salida. Sin parser de argumentos de
-// terceros en 0.1: la superficie de la CLI en Hito 1 es un solo comando
-// (inspect) con dos argumentos nombrados — no justifica una dependencia nueva
-// todavía (ver PHILOSOPHY.md, "Eficiencia computacional" / evitar sobre-ingeniería).
 plugins {
     application
 }
@@ -16,6 +12,7 @@ application {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.gson)
     implementation(project(":bytecode"))
 
     testImplementation(libs.junit.jupiter)

@@ -29,7 +29,7 @@ class InspectionPlannerTest {
     void elPrimerNombreDisponibleSeSaltaSiColisionaConUnMiembroHeredado() {
         ClassSymbols base = new ClassSymbols(
                 "test/Base",
-                "java/lang/Object",
+                null,
                 List.of(),
                 65,
                 List.of(new MemberSymbol(MemberKind.METHOD, "a", "(I)I", Modifier.PUBLIC, false, false)),

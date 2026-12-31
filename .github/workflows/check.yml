@@ -1,4 +1,4 @@
-name: Nexo inspection
+name: Nexo CLI
 on: [push, pull_request]
 permissions:
   contents: read
@@ -38,9 +38,26 @@ jobs:
           grep -q '^RENAME' plan1
           if grep -q '^WARN' plan1; then exit 1; fi
           sha256sum -c original.sha256
+      - name: Build twice, verify demo and compare outputs
+        shell: bash
+        run: |
+          set -eu
+          jar=examples/demo/build/libs/demo.jar
+          java -Xverify:all -jar "$jar" > expected
+          for n in 1 2; do
+            bash cli/build/install/nexo/bin/nexo build --config examples/demo/nexo.json
+            mv examples/demo/build/nexo "out$n"
+            java -Xverify:all -jar "out$n/demo-obf.jar" > actual
+            cmp expected actual
+          done
+          cmp out1/demo-obf.jar out2/demo-obf.jar
+          cmp out1/mapping.json out2/mapping.json
+          cmp out1/report.json out2/report.json
+          grep -q 'descuento' out1/mapping.json
+          sha256sum -c original.sha256
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
-          name: nexo-inspect
+          name: nexo-cli
           path: cli/build/distributions/*.zip
           if-no-files-found: error

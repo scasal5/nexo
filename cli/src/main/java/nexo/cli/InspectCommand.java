@@ -19,6 +19,15 @@ final class InspectCommand {
 
     void run(Path configPath, PrintStream out) throws IOException {
         NexoConfig config = ConfigParser.parseFile(configPath);
+        var result = analyze(config);
+        for (PlanEntry entry : result.plan()) out.println(entry);
+        out.printf("%n%d clase(s) en el JAR de entrada, %d línea(s) en el plan.%n",
+                result.count(), result.plan().size());
+    }
+
+    record Analysis(int count, List<PlanEntry> plan) {}
+
+    static Analysis analyze(NexoConfig config) throws IOException {
 
         String mainClassDotted = readMainClass(config.input());
 
@@ -26,13 +35,7 @@ final class InspectCommand {
         RuleSet rules = new RuleSet(config.include(), config.keep());
         InspectionPlanner planner = new InspectionPlanner(index, rules, config);
 
-        List<PlanEntry> plan = planner.plan(mainClassDotted);
-        for (PlanEntry entry : plan) {
-            out.println(entry);
-        }
-        out.println();
-        out.printf("%d clase(s) en el JAR de entrada, %d línea(s) en el plan.%n",
-                index.classesFromInputJar().size(), plan.size());
+        return new Analysis(index.classesFromInputJar().size(), planner.plan(mainClassDotted));
     }
 
     private static String readMainClass(Path jarPath) throws IOException {
