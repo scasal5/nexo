@@ -39,8 +39,8 @@ class MainTest {
     }
 
     @Test
-    void buildYRetraceDevuelvenNoImplementado() {
-        for (String comando : new String[] {"build", "retrace"}) {
+    void retraceDevuelveNoImplementado() {
+        for (String comando : new String[] {"retrace"}) {
             var err = new ByteArrayOutputStream();
             int code = Main.run(new String[] {comando}, new PrintStream(new ByteArrayOutputStream()),
                     new PrintStream(err));

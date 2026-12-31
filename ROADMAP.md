@@ -6,7 +6,7 @@ La primera entrega incluye configuración, inventario, consulta de firmas de pla
 
 ## Hito 2 · Transformación y mapa
 
-Pendiente. Validar primero los contratos de serialización y la resolución de referencias. Verificar todas las clases, comparar el comportamiento de las demos y comprobar que la salida y el mapa sean reproducibles. Preservar el original ante fallos.
+Implementado en la CLI con renombrado privado y mapas por compilación. Verificar todas las clases, comparar el comportamiento de las demos y comprobar que la salida y el mapa sean reproducibles. Preservar el original ante fallos.
 
 ## Hito 3 · Diagnóstico
 

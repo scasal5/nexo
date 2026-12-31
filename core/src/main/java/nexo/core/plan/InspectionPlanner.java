@@ -2,6 +2,8 @@ package nexo.core.plan;
 
 import nexo.bytecode.ClassSymbols;
 import nexo.bytecode.MemberSymbol;
+import nexo.bytecode.MemberKind;
+import nexo.bytecode.ClassSymbols.Reference;
 import nexo.core.config.NexoConfig;
 import nexo.core.index.ClassHierarchy;
 import nexo.core.index.GlobalIndex;
@@ -35,6 +37,14 @@ public final class InspectionPlanner {
     public List<PlanEntry> plan(String mainClassDotted) {
         List<PlanEntry> entries = new ArrayList<>();
 
+        // SerializedLambda records implementation method names, including method references.
+        Set<Reference> protectedTargets = new LinkedHashSet<>();
+        for (var cls : index.classesFromInputJar().values()) {
+            if (cls.members().stream().anyMatch(m -> m.name().equals("$deserializeLambda$"))) {
+                protectedTargets.addAll(cls.references());
+            }
+        }
+
         // TreeMap: orden alfabético por nombre interno, determinista
         // (ver ARCHITECTURE.md, sección 7).
         for (var e : new TreeMap<>(index.classesFromInputJar()).entrySet()) {
@@ -60,58 +70,45 @@ public final class InspectionPlanner {
             }
 
             // decision.kind() == INCLUDE: candidata a renombrado de privados
-            planRenamesForClass(entries, internalName, dotted, symbols);
+            planRenamesForClass(entries, internalName, dotted, symbols, protectedTargets);
         }
 
         return List.copyOf(entries);
     }
 
     private void planRenamesForClass(
-            List<PlanEntry> entries, String internalName, String dotted, ClassSymbols symbols) {
-
-        if (config.rename().privateFields()) {
-            entries.add(PlanEntry.warning(dotted,
-                    "rename.privateFields=true no está implementado en Hito 1 (solo inspección) — "
-                            + "ningún campo privado se incluye en este plan"));
-        }
-
-        if (!config.rename().privateMethods()) {
+            List<PlanEntry> entries, String internalName, String dotted, ClassSymbols symbols,
+            Set<Reference> protectedTargets) {
+        var resolution = hierarchy.resolveAncestors(internalName);
+        if (!resolution.unresolvedAncestors().isEmpty()) {
+            entries.add(PlanEntry.warning(dotted, "jerarquía incompleta: " + resolution.unresolvedAncestors()));
             return;
         }
-
+        boolean serializable = resolution.ancestorChain().contains("java/io/Serializable")
+                || resolution.ancestorChain().contains("java/lang/Record");
         Set<String> forbidden = new LinkedHashSet<>(hierarchy.visibleInheritedMemberNames(internalName));
         for (MemberSymbol member : symbols.members()) forbidden.add(member.name());
-
         NameAllocator allocator = new NameAllocator(forbidden);
-
-        List<MemberSymbol> privateMethods = symbols.members().stream()
-                .filter(m -> m.kind() == nexo.bytecode.MemberKind.METHOD)
+        var candidates = symbols.members().stream()
                 .filter(MemberSymbol::isPrivate)
-                .sorted(java.util.Comparator.comparing(MemberSymbol::key)) // orden determinista
+                .filter(m -> m.kind() == MemberKind.FIELD ? config.rename().privateFields()
+                        : config.rename().privateMethods())
+                .sorted(java.util.Comparator.comparing(MemberSymbol::name).thenComparing(MemberSymbol::descriptor))
                 .toList();
-
-        for (MemberSymbol member : privateMethods) {
+        for (MemberSymbol member : candidates) {
+            var ref = new Reference(internalName, member.name(), member.descriptor());
             String subject = dotted + "." + member.name() + member.descriptor();
-
-            if (member.name().startsWith("<") || java.lang.reflect.Modifier.isNative(member.access())
+            if (member.isSynthetic() || member.isBridge() || member.name().startsWith("<")
+                    || java.lang.reflect.Modifier.isNative(member.access())
+                    || protectedTargets.contains(ref)
+                    || (serializable && member.kind() == MemberKind.FIELD)
                     || Set.of("writeObject", "readObject", "readObjectNoData", "writeReplace",
-                              "readResolve", "$deserializeLambda$").contains(member.name())) {
+                              "readResolve", "$deserializeLambda$", "serialVersionUID",
+                              "serialPersistentFields").contains(member.name())) {
                 entries.add(PlanEntry.keep(subject, "contrato JVM o serialización"));
                 continue;
             }
-            if (member.isSynthetic()) {
-                // Simplificación conservadora de Hito 1: TODO método sintético se excluye
-                // del renombrado, no solo los de lambdas serializables (ver ARCHITECTURE.md,
-                // sección 3) — identificar con precisión cuáles son de lambdas serializables
-                // queda pendiente, marcado ❓ en ese documento.
-                entries.add(PlanEntry.warning(subject,
-                        "privado · excluido del renombrado (método sintético, posible lambda — "
-                                + "ver ARCHITECTURE.md sección 3)"));
-                continue;
-            }
-
-            String plannedName = allocator.next();
-            entries.add(PlanEntry.rename(subject, "privado", plannedName));
+            entries.add(PlanEntry.rename(subject, "privado", allocator.next(), ref));
         }
     }
 
