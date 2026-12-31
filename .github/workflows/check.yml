@@ -33,6 +33,12 @@ jobs:
           for n in 1 2; do
             bash cli/build/install/nexo/bin/nexo inspect --config examples/demo/nexo.json > "plan$n"
           done
+          for n in 1 2; do
+            bash cli/build/install/nexo/bin/nexo unused --config examples/demo/nexo.json > "unused$n.json"
+          done
+          cmp unused1.json unused2.json
+          cat unused1.json
+          test ! -e examples/demo/build/nexo
           cmp plan1 plan2
           cat plan1
           grep -q '^RENAME' plan1

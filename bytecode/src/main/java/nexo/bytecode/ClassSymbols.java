@@ -23,7 +23,16 @@ public record ClassSymbols(
         int classFileMajorVersion,
         List<MemberSymbol> members,
         Set<String> referencedClasses,
-        Set<Reference> references) {
+        Set<Reference> references,
+        UsageHints hints) {
+    public record UsageHints(boolean publicType, boolean annotated, boolean dynamicLookup, Set<String> literals) {}
+
+    public ClassSymbols(String name, String parent, List<String> interfaces, int major,
+                        List<MemberSymbol> members, Set<String> classes, Set<Reference> references) {
+        this(name, parent, interfaces, major, members, classes, references,
+                new UsageHints(false, false, false, Set.of()));
+    }
+
     public record Reference(String owner, String name, String descriptor) implements Comparable<Reference> {
         @Override public int compareTo(Reference other) {
             return java.util.Comparator.comparing(Reference::owner).thenComparing(Reference::name)

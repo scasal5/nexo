@@ -15,3 +15,15 @@ La equivalencia funcional es un objetivo que requiere pruebas sobre casos concre
 🔒 **Contrato de diseño.** Cada compromiso debe indicar en qué condiciones se sostiene. Por ejemplo, una traza sin líneas puede conservar la identidad de un método si la clase y su nombre final lo identifican de manera única.
 
 ❓ **Pregunta abierta.** Cuando dos explicaciones siguen siendo posibles, mostramos las alternativas. La incertidumbre también ayuda a diagnosticar.
+
+## Qué medimos
+
+🔒 **Tamaño.** Medimos el archivo que recibe el usuario. Una clase que parece sobrar es una pregunta para quien mantiene la aplicación. El ahorro se calcula sobre el resultado real.
+
+🔒 **Representación.** Un cambio de nombre puede mantenerse en el JAR. La disposición de una vista decompilada depende de la herramienta que la presenta.
+
+🧪 **Comportamiento.** La [prueba de la demo](https://github.com/scasal5/nexo/actions/runs/53027584347) compara resultados y reconstruye una excepción. Esa evidencia cubre los casos ejecutados.
+
+❓ **Alcance.** ¿Qué ocurre si un complemento externo invoca un método por su nombre? El análisis estático puede desconocer ese contrato. Antes de eliminar algo tenemos que poder explicar por qué se considera prescindible y qué quedó fuera del análisis.
+
+[Hoja de ruta](ROADMAP.md) · [Decisiones de ingeniería](ARCHITECTURE.md)

@@ -65,3 +65,28 @@ Opciones dentro de `rename`, compatibles con los archivos de configuración ante
 - `integerExpressions: true` representa cargas literales de enteros mediante aritmética JVM. Por ejemplo, 10 pasa a 1 + 5 + 6 - 2. Se mantienen los valores de campos constantes, anotaciones, claves de switch e incrementos iinc. Puede aumentar el tamaño del JAR y superar el límite de tamaño de métodos. Ambas opciones booleanas están desactivadas por defecto.
 
 `preview` usa CFR 0.152 para mostrar una clase en una sola línea sin ejecutar la aplicación. Es una vista orientativa. Los decompiladores eligen su formato, pueden simplificar expresiones y mostrar nombres diferentes. El formato de la vista es independiente de `preserveLineNumbers`.
+
+### Estado y evidencia
+
+🧪 El [flujo probado en Linux y Windows](https://github.com/scasal5/nexo/actions/runs/53027584347) incluye la demo, reconstrucción de trazas y vista previa Unicode. Las etapas 0.1.0 y 0.1.1 de la [hoja de ruta](ROADMAP.md) están integradas.
+
+🔒 El objetivo de 0.2.0 es identificar código que merece revisión sin eliminarlo. Medimos el tamaño real de entrada y salida de cada build en `report.json`.
+
+❓ Las referencias desde otros programas, configuraciones y frameworks pueden quedar fuera del análisis. Consultá la [leyenda de evidencia](PHILOSOPHY.md) antes de interpretar los resultados.
+
+### Buscar candidatos sin modificar el JAR
+
+Con la demo compilada, ejecutá el siguiente comando. En Windows usá el lanzador `nexo.bat`.
+
+```sh
+./cli/build/install/nexo/bin/nexo unused --config examples/demo/nexo.json
+```
+
+🔒 `unused` imprime JSON en UTF-8 en la salida estándar. No ejecuta la aplicación, no crea `outputDir` y no modifica el plan de `build`. El informe usa las reglas de inclusión y conservación aunque el renombrado esté desactivado.
+
+- `CLASS` identifica una clase que quedó fuera del recorrido estático.
+- `PRIVATE_METHOD` indica que el índice no encontró referencias al método privado en el JAR.
+- En `resources`, `KEEP` señala servicios o rutas literales reconocidas. `REVIEW` requiere revisión manual. Todos los recursos permanecen intactos.
+- Revisá `warnings` antes de interpretar un resultado vacío. Si hay advertencias, las propuestas quedan suspendidas. El código de salida 0 indica que se generó el informe.
+
+❓ Cada candidato requiere revisión. Un framework, una configuración externa o un complemento pueden usarlo en ejecución. Los contadores no predicen cuánto se ahorraría.
