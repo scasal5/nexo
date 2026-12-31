@@ -28,20 +28,21 @@ public final class Main {
 
     static int run(String[] args, java.io.PrintStream out, java.io.PrintStream err) {
         if (args.length == 0) {
-            err.println("Uso: nexo <inspect|build> --config <archivo>");
+            err.println("Uso: nexo <inspect|unused|build> --config <archivo>");
             err.println(RetraceCommand.USAGE);
             err.println(PreviewCommand.USAGE);
             return EXIT_CONFIG_ERROR;
         }
         try {
             switch (args[0]) {
-                case "inspect", "build" -> {
+                case "inspect", "unused", "build" -> {
                     if (args.length != 3 || !args[1].equals("--config") || args[2].isBlank()) {
                         err.println("Uso: nexo " + args[0] + " --config <archivo>");
                         return EXIT_CONFIG_ERROR;
                     }
                     Path configPath = Path.of(args[2]);
                     if (args[0].equals("build")) new BuildCommand().run(configPath, out);
+                    else if (args[0].equals("unused")) new UnusedCommand().run(configPath, out);
                     else new InspectCommand().run(configPath, out);
                 }
                 case "preview" -> new PreviewCommand().run(args, out);

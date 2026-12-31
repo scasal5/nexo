@@ -41,3 +41,15 @@ Las cargas ICONST, BIPUSH, SIPUSH y LDC de tipo Integer se expanden con aritmét
 🧪 [CompactTest](cli/src/test/java/nexo/cli/CompactTest.java) contrasta los nombres guardados en la clase, la salida de CFR y el resultado de ejecutar una muestra controlada. La [CI de referencia](https://github.com/scasal5/nexo/actions/runs/53027584347) ejercitó este flujo.
 
 ❓ Sigue abierta la cobertura de contratos dinámicos para una futura eliminación opcional. Los límites y criterios de aceptación se mantienen en la [hoja de ruta](ROADMAP.md).
+
+## Análisis de uso · 0.2.0
+
+🔒 [UsageAnalyzer](core/src/main/java/nexo/core/usage/UsageAnalyzer.java) usa el índice de la entrada y las dependencias. Recorre las referencias de clase desde el manifiesto, otros métodos main convencionales, clases públicas, clases excluidas, tipos referenciados por dependencias, servicios y proveedores declarados en la entrada. También conserva clases con anotaciones detectadas en declaraciones y tipos mencionados por nombre literal. Las referencias de todos los métodos de una clase alcanzada cuentan, incluso las de métodos sin llamadas conocidas.
+
+Para métodos privados reutiliza las exclusiones del planificador con una política independiente de los interruptores de renombrado. Excluye clases protegidas, métodos mencionados por nombre literal y cualquier destino simbólico en el JAR. Evita repetir métodos de clases candidatas. El recorrido de clases y la búsqueda de referencias a métodos son análisis distintos.
+
+🔒 Un manifiesto sin Main-Class válida en el índice, referencias no resueltas o ciertas consultas dinámicas suspenden los candidatos en todo el informe. Se revisan Class.forName, ClassLoader.loadClass, Class.getMethod y Class.getDeclaredMethod. Solo se reconoce como indicio literal una cadena cargada inmediatamente antes de la llamada. Sobrecargas con varios argumentos pueden provocar advertencias conservadoras.
+
+❓ No hay análisis completo de flujo de datos, anotaciones de tipo, configuración externa ni bibliotecas de reflexión. Una referencia circular entre métodos puede ocultar candidatos. El informe no autoriza eliminaciones.
+
+Para repetir los casos de prueba con JDK 21 ejecutá `./gradlew :cli:test --tests nexo.cli.UnusedTest`.

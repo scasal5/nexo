@@ -55,6 +55,17 @@ public final class GlobalIndex {
         return new GlobalIndex(all, fromInputJar);
     }
 
+    /** Names referenced by any indexed class outside the application. */
+    public java.util.Set<String> externalReferences() {
+        var names = new java.util.HashSet<String>();
+        all.forEach((name, cls) -> {
+            if (!isFromInputJar(name)) {
+                for (var ref : cls.referencedClasses()) if (isFromInputJar(ref)) names.add(ref);
+            }
+        });
+        return names;
+    }
+
     public Optional<ClassSymbols> find(String internalName) {
         return Optional.ofNullable(all.get(internalName));
     }

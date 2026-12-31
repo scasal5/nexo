@@ -73,3 +73,20 @@ Opciones dentro de `rename`, compatibles con los archivos de configuración ante
 🔒 El objetivo de 0.2.0 es identificar código que merece revisión sin eliminarlo. Medimos el tamaño real de entrada y salida de cada build en `report.json`.
 
 ❓ Las referencias desde otros programas, configuraciones y frameworks pueden quedar fuera del análisis. Consultá la [leyenda de evidencia](PHILOSOPHY.md) antes de interpretar los resultados.
+
+### Buscar candidatos sin modificar el JAR
+
+Con la demo compilada, ejecutá el siguiente comando. En Windows usá el lanzador `nexo.bat`.
+
+```sh
+./cli/build/install/nexo/bin/nexo unused --config examples/demo/nexo.json
+```
+
+🔒 `unused` imprime JSON en UTF-8 en la salida estándar. No ejecuta la aplicación, no crea `outputDir` y no modifica el plan de `build`. El informe usa las reglas de inclusión y conservación aunque el renombrado esté desactivado.
+
+- `CLASS` identifica una clase que quedó fuera del recorrido estático.
+- `PRIVATE_METHOD` indica que el índice no encontró referencias al método privado en el JAR.
+- En `resources`, `KEEP` señala servicios o rutas literales reconocidas. `REVIEW` requiere revisión manual. Todos los recursos permanecen intactos.
+- Revisá `warnings` antes de interpretar un resultado vacío. Si hay advertencias, las propuestas quedan suspendidas. El código de salida 0 indica que se generó el informe.
+
+❓ Cada candidato requiere revisión. Un framework, una configuración externa o un complemento pueden usarlo en ejecución. Los contadores no predicen cuánto se ahorraría.

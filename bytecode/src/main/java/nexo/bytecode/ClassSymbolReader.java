@@ -47,6 +47,7 @@ public final class ClassSymbolReader {
         Set<String> referenced = new LinkedHashSet<>();
 
         var refs = new References(referenced);
+        boolean annotated = node.visibleAnnotations != null || node.invisibleAnnotations != null;
         if (node.superName != null) {
             referenced.add(node.superName);
         }
@@ -55,6 +56,8 @@ public final class ClassSymbolReader {
         }
 
         for (MethodNode m : node.methods) {
+            annotated |= m.visibleAnnotations != null || m.invisibleAnnotations != null
+                    || m.visibleParameterAnnotations != null || m.invisibleParameterAnnotations != null;
             members.add(new MemberSymbol(
                     MemberKind.METHOD,
                     m.name,
@@ -76,7 +79,11 @@ public final class ClassSymbolReader {
         }
 
         for (FieldNode f : node.fields) {
-            if (!signaturesOnly) refs.type(Type.getType(f.desc));
+            annotated |= f.visibleAnnotations != null || f.invisibleAnnotations != null;
+            if (!signaturesOnly) {
+                refs.type(Type.getType(f.desc));
+                if (f.value instanceof String text) refs.literals.add(text);
+            }
             members.add(new MemberSymbol(
                     MemberKind.FIELD,
                     f.name,
@@ -92,11 +99,15 @@ public final class ClassSymbolReader {
                 node.interfaces == null ? List.of() : List.copyOf(node.interfaces),
                 node.version & 0xFFFF, // los 16 bits bajos son la versión mayor
                 List.copyOf(members),
-                Set.copyOf(referenced), Set.copyOf(refs.members));
+                Set.copyOf(referenced), Set.copyOf(refs.members),
+                new ClassSymbols.UsageHints((node.access & Opcodes.ACC_PUBLIC) != 0,
+                        annotated, refs.dynamicLookup, Set.copyOf(refs.literals)));
     }
 
     private static final class References {
+        boolean dynamicLookup;
         final Set<String> classes;
+        final Set<String> literals = new LinkedHashSet<>();
         final Set<ClassSymbols.Reference> members = new LinkedHashSet<>();
         References(Set<String> classes) { this.classes = classes; }
 
@@ -122,7 +133,8 @@ public final class ClassSymbolReader {
         }
 
         void constant(Object c) {
-            if (c instanceof Type t) type(t);
+            if (c instanceof String text) literals.add(text);
+            else if (c instanceof Type t) type(t);
             else if (c instanceof Handle h) member(h.getOwner(), h.getName(), h.getDesc());
             else if (c instanceof ConstantDynamic d) {
                 type(Type.getType(d.getDescriptor()));
@@ -132,7 +144,16 @@ public final class ClassSymbolReader {
         }
 
         void instruction(AbstractInsnNode insn) {
-            if (insn instanceof MethodInsnNode m) member(m.owner, m.name, m.desc);
+            if (insn instanceof MethodInsnNode m) {
+                member(m.owner, m.name, m.desc);
+                if ((m.owner.equals("java/lang/Class") && (m.name.equals("forName")
+                        || m.name.equals("getDeclaredMethod") || m.name.equals("getMethod")))
+                        || (m.owner.equals("java/lang/ClassLoader") && m.name.equals("loadClass"))) {
+                    var previous = m.getPrevious();
+                    while (previous != null && previous.getOpcode() < 0) previous = previous.getPrevious();
+                    if (!(previous instanceof LdcInsnNode ldc && ldc.cst instanceof String)) dynamicLookup = true;
+                }
+            }
             else if (insn instanceof FieldInsnNode f) member(f.owner, f.name, f.desc);
             else if (insn instanceof TypeInsnNode t) owner(t.desc);
             else if (insn instanceof MultiANewArrayInsnNode a) owner(a.desc);
