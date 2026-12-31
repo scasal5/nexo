@@ -1,0 +1,46 @@
+name: Nexo inspection
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify wrapper
+        shell: bash
+        run: echo "ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      - name: Build and test
+        run: ./gradlew --no-daemon clean check :examples:demo:jar :cli:installDist :cli:distZip
+      - name: Inspect twice and check input integrity
+        shell: bash
+        run: |
+          set -eu
+          jar=examples/demo/build/libs/demo.jar
+          sha256sum "$jar" > original.sha256
+          java -jar "$jar"
+          for n in 1 2; do
+            bash cli/build/install/nexo/bin/nexo inspect --config examples/demo/nexo.json > "plan$n"
+          done
+          cmp plan1 plan2
+          cat plan1
+          grep -q '^RENAME' plan1
+          if grep -q '^WARN' plan1; then exit 1; fi
+          sha256sum -c original.sha256
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: nexo-inspect
+          path: cli/build/distributions/*.zip
+          if-no-files-found: error
