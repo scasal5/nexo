@@ -22,6 +22,7 @@ public final class Main {
         if (args.length == 0) {
             err.println("Uso: nexo <inspect|build> --config <archivo>");
             err.println(RetraceCommand.USAGE);
+            err.println(PreviewCommand.USAGE);
             return EXIT_CONFIG_ERROR;
         }
         try {
@@ -35,6 +36,7 @@ public final class Main {
                     if (args[0].equals("build")) new BuildCommand().run(configPath, out);
                     else new InspectCommand().run(configPath, out);
                 }
+                case "preview" -> new PreviewCommand().run(args, out);
                 case "retrace" -> new RetraceCommand().run(args, out, err);
                 default -> {
                     err.println("Comando desconocido: " + args[0]);

@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.jar.*;
+import java.util.function.Supplier;
 import java.util.zip.ZipOutputStream;
 
 /** Rewrite symbolic references in the entire archive, including callers outside include. */
@@ -22,7 +23,8 @@ public final class JarTransformer {
     private JarTransformer() {}
 
     public static void write(Path input, Path output, Map<Reference, String> names,
-                             boolean preserveLines) throws IOException {
+                             boolean preserveLines, Set<String> included, boolean locals,
+                             boolean expressions, Supplier<Supplier<String>> allocator) throws IOException {
         var remapper = new Remapper() {
             @Override public String mapFieldName(String owner, String name, String descriptor) {
                 return names.getOrDefault(new Reference(owner, name, descriptor), name);
@@ -48,7 +50,9 @@ public final class JarTransformer {
                 out.putNextEntry(dest);
                 try (var in = jar.getInputStream(entry)) {
                     if (path.endsWith(".class")) {
-                        out.write(transform(in, remapper, preserveLines));
+                        boolean selected = included.contains(path.substring(0, path.length() - 6));
+                        out.write(transform(in, remapper, preserveLines, selected && locals,
+                                selected && expressions, allocator));
                     } else {
                         in.transferTo(out);
                     }
@@ -60,7 +64,8 @@ public final class JarTransformer {
         }
     }
 
-    private static byte[] transform(InputStream in, Remapper remapper, boolean lines)
+    private static byte[] transform(InputStream in, Remapper remapper, boolean lines, boolean locals,
+                                    boolean expressions, Supplier<Supplier<String>> allocator)
             throws IOException, AnalyzerException {
         var node = new ClassNode();
         new ClassReader(in).accept(new ClassRemapper(node, remapper), 0);
@@ -71,7 +76,13 @@ public final class JarTransformer {
                 }
             }
         }
-        var writer = new ClassWriter(0);
+        for (var method : node.methods) {
+            if (locals && (node.access & Opcodes.ACC_RECORD) == 0) {
+                MethodOptions.renameLocals(method, allocator.get());
+            }
+            if (expressions) MethodOptions.expandIntegers(method);
+        }
+        var writer = new ClassWriter(expressions ? ClassWriter.COMPUTE_MAXS : 0);
         node.accept(writer);
         byte[] result = writer.toByteArray();
         var check = new ClassNode();

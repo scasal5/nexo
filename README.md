@@ -48,3 +48,20 @@ Por defecto se renombran métodos privados. Para habilitar también campos priva
 Una advertencia indica que el análisis puede estar incompleto. Un plan sin advertencias tampoco prueba equivalencia funcional. Consultá los [límites del análisis](ARCHITECTURE.md) antes de interpretar el resultado.
 
 [Principios](PHILOSOPHY.md) · [Hoja de ruta](ROADMAP.md)
+
+### Nombres en chino o árabe y vista compacta
+
+Probá el [perfil de ejemplo](examples/demo/compact.json) después de compilar la demo:
+
+```sh
+./cli/build/install/nexo/bin/nexo build --config examples/demo/compact.json
+./cli/build/install/nexo/bin/nexo preview --jar examples/demo/build/compact/demo-obf.jar --class com.demo.core.Precios
+```
+
+Opciones dentro de `rename`, compatibles con los archivos de configuración anteriores:
+
+- `alphabet` admite `latin` (predeterminado), `arabic` o `chinese`. Usá una terminal UTF-8.
+- `locals: true` cambia nombres de parámetros y variables en los metadatos de las clases incluidas, incluso en métodos públicos. Puede afectar frameworks que usan nombres por reflexión. Conservá esos contratos con `keep`. Se omiten records y métodos nativos, puente y sintéticos. Si faltan tablas de variables locales, el decompilador puede inventar nombres.
+- `integerExpressions: true` representa cargas literales de enteros mediante aritmética JVM. Por ejemplo, 10 pasa a 1 + 5 + 6 - 2. Se mantienen los valores de campos constantes, anotaciones, claves de switch e incrementos iinc. Puede aumentar el tamaño del JAR y superar el límite de tamaño de métodos. Ambas opciones booleanas están desactivadas por defecto.
+
+`preview` usa CFR 0.152 para mostrar una clase en una sola línea sin ejecutar la aplicación. Es una vista orientativa. Los decompiladores eligen su formato, pueden simplificar expresiones y mostrar nombres diferentes. El formato de la vista es independiente de `preserveLineNumbers`.

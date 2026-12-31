@@ -71,6 +71,22 @@ jobs:
           if bash "$cli" retrace --mapping out1/mapping.json --trace raw.log --jar "$original" > rejected.log 2> reason.log; then exit 1; fi
           test ! -s rejected.log
           grep -q 'SHA-256' reason.log
+      - name: Compact Unicode preview and runtime verification
+        shell: bash
+        run: |
+          set -eu
+          cli=cli/build/install/nexo/bin/nexo
+          bash "$cli" build --config examples/demo/compact.json
+          jar=examples/demo/build/compact/demo-obf.jar
+          java -Xverify:all -jar "$jar" > compact-output
+          cmp expected compact-output
+          bash "$cli" preview --jar "$jar" --class com.demo.core.Precios > preview.txt
+          cat preview.txt
+          test "$(wc -l < preview.txt)" -eq 1
+          if grep -Fq precio preview.txt; then exit 1; fi
+          if java -jar "$jar" error 2> compact.log; then exit 1; fi
+          bash "$cli" retrace --mapping examples/demo/build/compact/mapping.json --trace compact.log --jar "$jar" > compact-restored.log
+          cmp original.log compact-restored.log
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:

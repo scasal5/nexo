@@ -27,3 +27,9 @@ El manifiesto se escribe primero, el resto de las entradas en orden estable y co
 🧪 **Pruebas reproducibles.** Ejecutá `./gradlew :cli:test --tests nexo.cli.RetraceTest` en JDK 21. La prueba compila dos sobrecargas con y sin información de depuración, genera un JAR transformado, fuerza una excepción y compara la traza reconstruida con la original. El workflow también prueba la distribución instalada.
 
 ❓ **Límites.** El hash compara el archivo proporcionado con el valor guardado en el mapa. No autentica el origen del mapa ni prueba qué binario produjo una traza aislada. Se admiten tramas estándar de Java en texto UTF-8. Los formatos de logging con prefijos personalizados, el inlining y la recuperación de líneas eliminadas quedan fuera de alcance. Se leen el mapa y la traza completos en memoria.
+
+## Opciones por clase
+
+El conjunto de clases sigue las reglas include y keep y excluye el punto de entrada declarado en el manifiesto. La política de nombres usa letras visibles, sin controles bidireccionales. Los nombres locales se asignan por método y los parámetros se asocian a sus slots JVM, contando dos para long y double. El mapa de retrace sigue describiendo miembros.
+
+Las cargas ICONST, BIPUSH, SIPUSH y LDC de tipo Integer se expanden con aritmética de 32 bits. ASM recalcula la profundidad máxima de pila. La vista compacta lee clases del JAR indicado, sin resolver rutas de archivos del usuario. Procesa los tokens de CFR para conservar espacios dentro de los literales. No es una exportación de fuentes recompilables.

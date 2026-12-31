@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "input": "build/libs/demo.jar",
+  "outputDir": "build/compact",
+  "classpath": [],
+  "targetRelease": 21,
+  "include": ["com.demo.**"],
+  "keep": ["com.demo.api.**", "com.demo.Main"],
+  "rename": {
+    "privateMethods": true,
+    "privateFields": false,
+    "alphabet": "chinese",
+    "locals": true,
+    "integerExpressions": true
+  },
+  "preserveLineNumbers": true
+}

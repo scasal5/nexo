@@ -21,7 +21,11 @@ public record NexoConfig(
         boolean preserveLineNumbers,
         Path configDir) {
 
-    public record RenameConfig(boolean privateMethods, boolean privateFields) {
+    public record RenameConfig(boolean privateMethods, boolean privateFields, String alphabet,
+                               boolean locals, boolean integerExpressions) {
+        public RenameConfig(boolean methods, boolean fields) {
+            this(methods, fields, "latin", false, false);
+        }
     }
 
     /** Resuelve una ruta de la config contra el directorio del archivo de configuración. */
