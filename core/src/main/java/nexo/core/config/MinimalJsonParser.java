@@ -174,17 +174,31 @@ final class MinimalJsonParser {
         if (peek() == '-') {
             pos++;
         }
-        while (pos < source.length() && Character.isDigit(source.charAt(pos))) {
+        if (!hasDigit()) {
+            throw error("se esperaba un dígito ASCII (0-9)");
+        }
+        boolean startsWithZero = source.charAt(pos) == '0';
+        pos++;
+        if (startsWithZero && hasDigit()) {
+            throw error("no se permiten ceros iniciales");
+        }
+        while (hasDigit()) {
             pos++;
         }
         if (pos < source.length() && (source.charAt(pos) == '.' || source.charAt(pos) == 'e'
                 || source.charAt(pos) == 'E')) {
             throw error("nexo.json no admite números con decimales o exponentes en este campo");
         }
-        if (pos == start) {
-            throw error("se esperaba un número");
+        try {
+            return Long.parseLong(source, start, pos, 10);
+        } catch (NumberFormatException overflow) {
+            pos = start;
+            throw error("entero fuera del rango de 64 bits");
         }
-        return Long.parseLong(source.substring(start, pos));
+    }
+
+    private boolean hasDigit() {
+        return pos < source.length() && source.charAt(pos) >= '0' && source.charAt(pos) <= '9';
     }
 
     private void expect(char c) {
