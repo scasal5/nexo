@@ -79,11 +79,11 @@ public final class ConfigParser {
                             + "entrada de la del JDK que lo ejecuta. Valores soportados: " + SUPPORTED_RELEASES);
         }
         long targetReleaseLong = requireLong(map, "targetRelease");
-        int targetRelease = Math.toIntExact(targetReleaseLong);
-        if (!SUPPORTED_RELEASES.contains(targetRelease)) {
-            throw new ConfigException("targetRelease no soportado: " + targetRelease + ". Valores soportados: "
+        if (SUPPORTED_RELEASES.stream().noneMatch(release -> release.longValue() == targetReleaseLong)) {
+            throw new ConfigException("targetRelease no soportado: " + targetReleaseLong + ". Valores soportados: "
                     + SUPPORTED_RELEASES);
         }
+        int targetRelease = Math.toIntExact(targetReleaseLong);
 
         List<String> include = requireStringList(map, "include", true);
         List<String> keep = requireStringList(map, "keep", true);
