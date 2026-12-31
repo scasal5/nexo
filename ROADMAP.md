@@ -10,4 +10,6 @@ Implementado en la CLI con renombrado privado y mapas por compilación. Verifica
 
 ## Hito 3 · Diagnóstico
 
-Pendiente. Reconstruir nombres con el mapa del build correspondiente. Reportar líneas solo si están disponibles y marcar ambigüedades. Probar tanto con información de depuración como sin ella.
+Implementado en `retrace`. La CI compara trazas reales antes y después de transformar la demo. Los tests cubren sobrecargas, ausencia de depuración, candidatos ambiguos, errores de formato y un JAR que no coincide con el mapa.
+
+La publicación de la versión 0.1.0 requiere revisión del PR y una decisión de release independiente.

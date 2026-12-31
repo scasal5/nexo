@@ -7,15 +7,14 @@ import nexo.core.config.ConfigParser;
 import nexo.core.config.NexoConfig;
 import nexo.core.plan.PlanEntry;
 
+import nexo.cli.Mapping.Change;
 import java.io.*;
 import java.nio.file.*;
-import java.security.*;
 import java.util.*;
 
+import static nexo.cli.Mapping.digest;
+
 final class BuildCommand {
-    private record Change(String owner, String name, String descriptor, String renamed) {}
-    private record Mapping(int schemaVersion, int targetRelease, String inputSha256,
-                           String jarSha256, List<Change> entries) {}
     private record Report(int classes, int renamed, int kept, long inputBytes, long outputBytes) {}
 
     void run(Path configFile, PrintStream out) throws IOException {
@@ -71,18 +70,6 @@ final class BuildCommand {
     private static void requireResolved(InspectCommand.Analysis analysis) throws IOException {
         for (var entry : analysis.plan()) {
             if (entry.kind() == PlanEntry.Kind.WARNING) throw new IOException(entry.toString());
-        }
-    }
-
-    private static String digest(Path path) throws IOException {
-        try {
-            var digest = MessageDigest.getInstance("SHA-256");
-            try (var in = new DigestInputStream(Files.newInputStream(path), digest)) {
-                in.transferTo(OutputStream.nullOutputStream());
-            }
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException(ex);
         }
     }
 }
