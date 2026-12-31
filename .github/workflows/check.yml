@@ -84,7 +84,9 @@ jobs:
           cat preview.txt
           test "$(wc -l < preview.txt)" -eq 1
           if grep -Fq precio preview.txt; then exit 1; fi
-          if java -jar "$jar" error 2> compact.log; then exit 1; fi
+          grep -Fq 'int 甲' preview.txt
+          grep -Fq '1 + 5 + 6 - 2' preview.txt
+          if java -Dstderr.encoding=UTF-8 -jar "$jar" error 2> compact.log; then exit 1; fi
           bash "$cli" retrace --mapping examples/demo/build/compact/mapping.json --trace compact.log --jar "$jar" > compact-restored.log
           cmp original.log compact-restored.log
       - uses: actions/upload-artifact@v4

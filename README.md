@@ -60,7 +60,7 @@ Probá el [perfil de ejemplo](examples/demo/compact.json) después de compilar l
 
 Opciones dentro de `rename`, compatibles con los archivos de configuración anteriores:
 
-- `alphabet` admite `latin` (predeterminado), `arabic` o `chinese`. Usá una terminal UTF-8.
+- `alphabet` admite `latin` (predeterminado), `arabic` o `chinese`. Usá una terminal UTF-8. Para guardar trazas Unicode en Windows con JDK 21, ejecutá la aplicación con `java -Dstderr.encoding=UTF-8 -jar demo-obf.jar 2> error.log` desde cmd.exe. Si el archivo ya contiene signos de interrogación en lugar de los nombres, `retrace` pierde esa información.
 - `locals: true` cambia nombres de parámetros y variables en los metadatos de las clases incluidas, incluso en métodos públicos. Puede afectar frameworks que usan nombres por reflexión. Conservá esos contratos con `keep`. Se omiten records y métodos nativos, puente y sintéticos. Si faltan tablas de variables locales, el decompilador puede inventar nombres.
 - `integerExpressions: true` representa cargas literales de enteros mediante aritmética JVM. Por ejemplo, 10 pasa a 1 + 5 + 6 - 2. Se mantienen los valores de campos constantes, anotaciones, claves de switch e incrementos iinc. Puede aumentar el tamaño del JAR y superar el límite de tamaño de métodos. Ambas opciones booleanas están desactivadas por defecto.
 

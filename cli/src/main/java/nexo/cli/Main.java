@@ -2,6 +2,8 @@ package nexo.cli;
 
 import nexo.core.config.ConfigException;
 
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /** CLI de inspección, transformación y diagnóstico. */
@@ -15,7 +17,13 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        System.exit(run(args, System.out, System.err));
+        // Preserve Unicode identifiers even when Windows redirects to a legacy code page.
+        var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        var err = new PrintStream(System.err, true, StandardCharsets.UTF_8);
+        int exit = run(args, out, err);
+        out.flush();
+        err.flush();
+        System.exit(exit);
     }
 
     static int run(String[] args, java.io.PrintStream out, java.io.PrintStream err) {
