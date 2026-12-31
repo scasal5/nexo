@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "input": "build/libs/demo.jar",
+  "outputDir": "build/nexo",
+  "classpath": [],
+  "targetRelease": 21,
+  "include": ["com.demo.**"],
+  "keep": ["com.demo.api.**", "com.demo.Main"],
+  "rename": { "privateMethods": true, "privateFields": false },
+  "preserveLineNumbers": true
+}
