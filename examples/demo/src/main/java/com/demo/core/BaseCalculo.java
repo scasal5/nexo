@@ -6,6 +6,8 @@ package com.demo.core;
  * contra la jerarquía completa (ver ARCHITECTURE.md, sección 3).
  */
 public class BaseCalculo {
+    // Caso sin llamadas para el perfil de reducción.
+    private int anterior(int base) { return base + 1; }
 
     public int ajuste(int base) {
         return base;

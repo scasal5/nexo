@@ -47,6 +47,7 @@ public final class ClassSymbolReader {
         Set<String> referenced = new LinkedHashSet<>();
 
         var refs = new References(referenced);
+        var calls = new java.util.HashMap<ClassSymbols.Reference, Set<ClassSymbols.Reference>>();
         boolean annotated = node.visibleAnnotations != null || node.invisibleAnnotations != null;
         if (node.superName != null) {
             referenced.add(node.superName);
@@ -71,10 +72,12 @@ public final class ClassSymbolReader {
                 if (m.exceptions != null) referenced.addAll(m.exceptions);
                 if (m.tryCatchBlocks != null) for (var block : m.tryCatchBlocks) refs.owner(block.type);
             }
-            if (m.instructions != null) {
+            if (!signaturesOnly && m.instructions != null) {
+                refs.targets.clear();
                 for (AbstractInsnNode insn : m.instructions) {
                     refs.instruction(insn);
                 }
+                calls.put(new ClassSymbols.Reference(node.name, m.name, m.desc), Set.copyOf(refs.targets));
             }
         }
 
@@ -101,11 +104,12 @@ public final class ClassSymbolReader {
                 List.copyOf(members),
                 Set.copyOf(referenced), Set.copyOf(refs.members),
                 new ClassSymbols.UsageHints((node.access & Opcodes.ACC_PUBLIC) != 0,
-                        annotated, refs.dynamicLookup, Set.copyOf(refs.literals)));
+                        annotated, refs.dynamicLookup, Set.copyOf(refs.literals), java.util.Map.copyOf(calls)));
     }
 
     private static final class References {
         boolean dynamicLookup;
+        final Set<ClassSymbols.Reference> targets = new LinkedHashSet<>();
         final Set<String> classes;
         final Set<String> literals = new LinkedHashSet<>();
         final Set<ClassSymbols.Reference> members = new LinkedHashSet<>();
@@ -129,7 +133,11 @@ public final class ClassSymbolReader {
         void member(String owner, String name, String desc) {
             owner(owner);
             type(Type.getType(desc));
-            if (!owner.startsWith("[")) members.add(new ClassSymbols.Reference(owner, name, desc));
+            if (!owner.startsWith("[")) {
+                var ref = new ClassSymbols.Reference(owner, name, desc);
+                members.add(ref);
+                if (desc.startsWith("(")) targets.add(ref);
+            }
         }
 
         void constant(Object c) {

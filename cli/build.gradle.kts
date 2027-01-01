@@ -19,3 +19,12 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
+
+// External fixture only. Never bundled with the CLI.
+dependencies {
+    testImplementation("org.apache.commons:commons-csv:1.9.0")
+}
+
+tasks.test {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}

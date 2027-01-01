@@ -13,7 +13,7 @@ import java.nio.file.Files;
 import java.util.*;
 import java.util.jar.*;
 
-/** Advisory class graph and private method reference counts. Never a deletion plan. */
+/** Separate advisory findings from explicitly requested and validated removals. */
 public final class UsageAnalyzer {
     private UsageAnalyzer() {}
 
@@ -22,21 +22,53 @@ public final class UsageAnalyzer {
                          int classCandidates, int methodCandidates, List<Finding> candidates,
                          List<Finding> resources, List<String> warnings) {}
 
+    public record Selection(Set<String> classes, Set<Reference> methods, List<Finding> removed) {
+        public static final Selection EMPTY = new Selection(Set.of(), Set.of(), List.of());
+        public boolean removes(Reference ref) {
+            return classes.contains(ref.owner()) || methods.contains(ref);
+        }
+    }
+
     public static Report analyze(NexoConfig config) throws IOException {
-        var index = GlobalIndex.build(config.input(), config.classpath(), config.targetRelease());
+        return analyze(config, GlobalIndex.build(config.input(), config.classpath(), config.targetRelease()),
+                new HashMap<>());
+    }
+
+    public static Selection select(NexoConfig config, GlobalIndex index) throws IOException {
+        if (config.shrink().isEmpty()) return Selection.EMPTY;
+        var methods = new HashMap<String, Reference>();
+        var report = analyze(config, index, methods);
+        if (!report.warnings().isEmpty()) throw new IOException("shrink suspendido: " + report.warnings());
+        var requested = new TreeSet<>(config.shrink());
+        var removed = new ArrayList<Finding>();
+        var dropClasses = new TreeSet<String>();
+        var dropMethods = new TreeSet<Reference>();
+        for (var item : report.candidates()) {
+            if (!requested.remove(item.name())) continue;
+            if (item.kind().equals("CLASS")) dropClasses.add(item.name().replace('.', '/'));
+            else dropMethods.add(methods.get(item.name()));
+            removed.add(item);
+        }
+        if (!requested.isEmpty()) throw new IOException("shrink: fuera de los candidatos permitidos: " + requested);
+        nexo.bytecode.RemovalCheck.verify(config.input(), dropClasses, dropMethods);
+        return new Selection(Set.copyOf(dropClasses), Set.copyOf(dropMethods), List.copyOf(removed));
+    }
+
+    private static Report analyze(NexoConfig config, GlobalIndex index, Map<String, Reference> methods)
+            throws IOException {
         var classes = index.classesFromInputJar();
         var rules = new RuleSet(config.include(), config.keep());
         var roots = index.externalReferences();
         var protectedClasses = new HashSet<String>(roots);
         var warnings = new TreeSet<String>();
         var literals = new HashSet<String>();
-        var references = new HashSet<Reference>();
+        var calls = new HashMap<Reference, Set<Reference>>();
         for (var cls : classes.values()) {
             if (cls.hints().dynamicLookup()) {
                 warnings.add(cls.internalName().replace('/', '.') + " · Consulta dinámica sin literal inmediato");
             }
             literals.addAll(cls.hints().literals());
-            references.addAll(cls.references());
+            calls.putAll(cls.hints().calls());
         }
         var resources = new ArrayList<Finding>();
         String main;
@@ -109,15 +141,29 @@ public final class UsageAnalyzer {
         }
         int classCount = candidates.size();
         if (warnings.isEmpty()) {
+            // All virtual targets, constructors, callbacks and excluded methods are roots.
+            // Only eligible private methods can be unreachable through this graph.
+            var eligible = new TreeMap<Reference, String>();
             for (var item : plan) {
                 if (item.kind() != PlanEntry.Kind.RENAME) continue;
                 var method = item.member();
                 if (reached.contains(method.owner()) && !protectedClasses.contains(method.owner())
-                        && !references.contains(method) && !literals.contains(method.name())) {
-                    candidates.add(new Finding("PRIVATE_METHOD", item.subject(),
-                            "Sin referencias simbólicas en el JAR"));
+                        && !literals.contains(method.name())) {
+                    eligible.put(method, item.subject());
                 }
             }
+            var queue = new ArrayDeque<Reference>();
+            for (var method : calls.keySet()) if (!eligible.containsKey(method)) queue.add(method);
+            while (!queue.isEmpty()) {
+                for (var target : calls.getOrDefault(queue.remove(), Set.of())) {
+                    if (eligible.remove(target) != null) queue.add(target);
+                }
+            }
+            eligible.forEach((ref, subject) -> {
+                methods.put(subject, ref);
+                candidates.add(new Finding("PRIVATE_METHOD", subject,
+                        "Sin camino desde métodos conservados"));
+            });
         }
         return new Report(1, Files.size(config.input()), classes.size(), reached.size(), classCount,
                 candidates.size() - classCount, List.copyOf(candidates), List.copyOf(resources), List.copyOf(warnings));

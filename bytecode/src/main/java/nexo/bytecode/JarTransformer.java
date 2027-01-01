@@ -24,7 +24,8 @@ public final class JarTransformer {
 
     public static void write(Path input, Path output, Map<Reference, String> names,
                              boolean preserveLines, Set<String> included, boolean locals,
-                             boolean expressions, Supplier<Supplier<String>> allocator) throws IOException {
+                             boolean expressions, Supplier<Supplier<String>> allocator,
+                             Set<String> dropClasses, Set<Reference> dropMethods) throws IOException {
         var remapper = new Remapper() {
             @Override public String mapFieldName(String owner, String name, String descriptor) {
                 return names.getOrDefault(new Reference(owner, name, descriptor), name);
@@ -45,6 +46,9 @@ public final class JarTransformer {
                         || upper.matches("META-INF/([^/]+[.](SF|RSA|DSA|EC)|SIG-[^/]+)")) {
                     throw new IOException("Formato de JAR no admitido: " + path);
                 }
+                if (path.endsWith(".class") && dropClasses.contains(path.substring(0, path.length() - 6))) {
+                    continue;
+                }
                 var dest = new JarEntry(path);
                 dest.setTimeLocal(LocalDateTime.of(2000, 1, 1, 0, 0));
                 out.putNextEntry(dest);
@@ -52,7 +56,7 @@ public final class JarTransformer {
                     if (path.endsWith(".class")) {
                         boolean selected = included.contains(path.substring(0, path.length() - 6));
                         out.write(transform(in, remapper, preserveLines, selected && locals,
-                                selected && expressions, allocator));
+                                selected && expressions, allocator, dropMethods));
                     } else {
                         in.transferTo(out);
                     }
@@ -65,10 +69,14 @@ public final class JarTransformer {
     }
 
     private static byte[] transform(InputStream in, Remapper remapper, boolean lines, boolean locals,
-                                    boolean expressions, Supplier<Supplier<String>> allocator)
+                                    boolean expressions, Supplier<Supplier<String>> allocator, Set<Reference> dropMethods)
             throws IOException, AnalyzerException {
         var node = new ClassNode();
         new ClassReader(in).accept(new ClassRemapper(node, remapper), 0);
+        // Removed members have no rename mapping, so their names still match the original keys.
+        if (!dropMethods.isEmpty()) {
+            node.methods.removeIf(m -> dropMethods.contains(new Reference(node.name, m.name, m.desc)));
+        }
         if (!lines) {
             for (var method : node.methods) {
                 for (var insn : method.instructions.toArray()) {
