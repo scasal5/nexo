@@ -34,12 +34,18 @@ class ShrinkTest {
                 }
                 interface Task { int run(); }
                 class Worker implements Task {
-                    public int run() { return live(); }
+                    java.util.List<GenericOnly> generic;
+                    public int run() {
+                        java.util.function.IntSupplier ref = this::byHandle;
+                        return live() + ref.getAsInt();
+                    }
+                    private int byHandle() { return 0; }
                     private int live() { return 42; }
                     private void left() { right(); }
                     private void right() { left(); }
                     private void old() {}
                 }
+                class GenericOnly {}
                 class Plugin {}
                 class Kept {}
                 class A { B field; }
@@ -109,7 +115,7 @@ class ShrinkTest {
             assertNotNull(jar.getEntry("sample/Kept.class"));
             try (var in = jar.getInputStream(jar.getEntry("sample/Worker.class"))) {
                 var members = nexo.bytecode.ClassSymbolReader.read(in).members();
-                assertEquals(4,members.size()); // constructor, run, live, old
+                assertEquals(6,members.size()); // generic, constructor, run, live, byHandle, old
             }
         }
         var map = Files.readString(dir.resolve("out/mapping.json"));
@@ -123,7 +129,7 @@ class ShrinkTest {
     @Test void rejectsProtectedUnknownAndPartialCyclesBeforeWriting() throws Exception {
         fixture(false);
         for (String target : new String[]{"sample.App","sample.Plugin","sample.Kept","sample.App$Service",
-                "sample.Worker.live()I","sample.Worker.run()I","sample.A","sample.Worker.left()V","data","missing"}) {
+                "sample.Worker.live()I","sample.Worker.byHandle()I","sample.GenericOnly","sample.Worker.run()I","sample.A","sample.Worker.left()V","data","missing"}) {
             var file = config("[\"" + target + "\"]");
             var ex = assertThrows(IOException.class, () -> new BuildCommand().run(file,System.out),target);
             assertTrue(ex.getMessage().contains("shrink"), ex.toString());

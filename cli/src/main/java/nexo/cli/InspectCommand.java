@@ -54,6 +54,7 @@ final class InspectCommand {
             }
         }
         var selection = UsageAnalyzer.select(config, index);
+        included.removeAll(selection.classes());
         var plan = planner.plan(mainClassDotted).stream()
                 .filter(entry -> entry.member() == null || !selection.removes(entry.member()))
                 .toList();

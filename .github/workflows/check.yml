@@ -93,6 +93,7 @@ jobs:
           for file in demo-obf.jar report.json mapping.json; do
             cmp "reduced1/$file" "reduced2/$file"
           done
+          cat out1/report.json
           cat reduced1/report.json
           jar=reduced1/demo-obf.jar
           test "$(wc -c < "$jar")" -lt "$(wc -c < out1/demo-obf.jar)"

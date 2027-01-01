@@ -36,7 +36,7 @@ Las cargas ICONST, BIPUSH, SIPUSH y LDC de tipo Integer se expanden con aritmét
 
 ## Contratos de evolución
 
-🔒 El índice contiene referencias agregadas por clase. El planificador reserva nombres y aplica reglas keep por clase o paquete. Un índice de referencias no demuestra qué métodos se ejecutan. El análisis de uso queda separado del plan de transformación.
+🔒 El índice conserva referencias por clase y destinos de llamadas por método. El planificador reserva nombres y aplica reglas keep por clase o paquete. Un índice de referencias no demuestra qué métodos se ejecutan. El análisis de uso queda separado del plan de transformación.
 
 🧪 [CompactTest](cli/src/test/java/nexo/cli/CompactTest.java) contrasta los nombres guardados en la clase, la salida de CFR y el resultado de ejecutar una muestra controlada. La [CI de referencia](https://github.com/scasal5/nexo/actions/runs/53027584347) ejercitó este flujo.
 
@@ -46,10 +46,18 @@ Las cargas ICONST, BIPUSH, SIPUSH y LDC de tipo Integer se expanden con aritmét
 
 🔒 [UsageAnalyzer](core/src/main/java/nexo/core/usage/UsageAnalyzer.java) usa el índice de la entrada y las dependencias. Recorre las referencias de clase desde el manifiesto, otros métodos main convencionales, clases públicas, clases excluidas, tipos referenciados por dependencias, servicios y proveedores declarados en la entrada. También conserva clases con anotaciones detectadas en declaraciones y tipos mencionados por nombre literal. Las referencias de todos los métodos de una clase alcanzada cuentan, incluso las de métodos sin llamadas conocidas.
 
-Para métodos privados reutiliza las exclusiones del planificador con una política independiente de los interruptores de renombrado. Excluye clases protegidas, métodos mencionados por nombre literal y cualquier destino simbólico en el JAR. Evita repetir métodos de clases candidatas. El recorrido de clases y la búsqueda de referencias a métodos son análisis distintos.
+Para métodos privados reutiliza las exclusiones del planificador con una política independiente de los interruptores de renombrado. Excluye clases protegidas, métodos mencionados por nombre literal y destinos alcanzables desde métodos conservados. Evita repetir métodos de clases candidatas. El recorrido de clases y la búsqueda de referencias a métodos son análisis distintos.
 
 🔒 Un manifiesto sin Main-Class válida en el índice, referencias no resueltas o ciertas consultas dinámicas suspenden los candidatos en todo el informe. Se revisan Class.forName, ClassLoader.loadClass, Class.getMethod y Class.getDeclaredMethod. Solo se reconoce como indicio literal una cadena cargada inmediatamente antes de la llamada. Sobrecargas con varios argumentos pueden provocar advertencias conservadoras.
 
-❓ No hay análisis completo de flujo de datos, anotaciones de tipo, configuración externa ni bibliotecas de reflexión. Una referencia circular entre métodos puede ocultar candidatos. El informe no autoriza eliminaciones.
+❓ No hay análisis completo de flujo de datos, anotaciones de tipo, configuración externa ni bibliotecas de reflexión. La lista de candidatos puede contener ciclos. El informe por sí solo no autoriza eliminaciones.
 
 Para repetir los casos de prueba con JDK 21 ejecutá `./gradlew :cli:test --tests nexo.cli.UnusedTest`.
+
+## Selección y reducción · 0.2.1
+
+🔒 Cada método se identifica por propietario, nombre y descriptor. Se registran llamadas y destinos de handles, incluidos los usados por invokedynamic. Todos los métodos que no sean candidatos privados inician el recorrido. Esto conserva las implementaciones virtuales sin intentar predecir qué receptor elegirá la JVM. Los ciclos de métodos privados sin ruta desde esas raíces quedan disponibles para revisión.
+
+`unused` propone. `inspect` y `build` validan la selección explícita contra el índice de la entrada actual. Si hay advertencias o elementos ajenos a los candidatos, se rechaza la solicitud. [RemovalCheck](bytecode/src/main/java/nexo/bytecode/RemovalCheck.java) recorre con ASM lo que quedaría tras aplicar solo esa selección. Comprueba referencias simbólicas, firmas genéricas y metadatos estándar que ASM remapea. Tras escribir en el directorio temporal, se vuelve a inspeccionar el resultado y se compara el número de clases con el esperado.
+
+❓ No se interpreta el contenido de recursos arbitrarios ni se modelan todos los mecanismos de carga dinámica. La opción se limita a aplicaciones con entrada declarada. La comprobación estructural se complementa con pruebas de ejecución sobre muestras controladas.

@@ -85,8 +85,31 @@ Con la demo compilada, ejecutá el siguiente comando. En Windows usá el lanzado
 🔒 `unused` imprime JSON en UTF-8 en la salida estándar. No ejecuta la aplicación, no crea `outputDir` y no modifica el plan de `build`. El informe usa las reglas de inclusión y conservación aunque el renombrado esté desactivado.
 
 - `CLASS` identifica una clase que quedó fuera del recorrido estático.
-- `PRIVATE_METHOD` indica que el índice no encontró referencias al método privado en el JAR.
+- `PRIVATE_METHOD` identifica un método privado sin camino conocido desde los métodos conservados. Puede haber ciclos de llamadas entre candidatos.
 - En `resources`, `KEEP` señala servicios o rutas literales reconocidas. `REVIEW` requiere revisión manual. Todos los recursos permanecen intactos.
 - Revisá `warnings` antes de interpretar un resultado vacío. Si hay advertencias, las propuestas quedan suspendidas. El código de salida 0 indica que se generó el informe.
 
 ❓ Cada candidato requiere revisión. Un framework, una configuración externa o un complemento pueden usarlo en ejecución. Los contadores no predicen cuánto se ahorraría.
+
+### Reducción opcional · v0.2.1
+
+🔒 Sin `shrink` o con `"shrink": []`, Nexo conserva todas las clases y métodos. Para reducir una aplicación propia, revisá primero `unused`. Copiá únicamente los valores `name` de los candidatos que decidiste eliminar a una lista en la raíz del JSON. Los nombres son exactos y los métodos incluyen su descriptor JVM.
+
+En la [configuración de ejemplo](examples/demo/shrink.json) se eliminan una clase aislada y un método privado de la demo.
+
+```json
+"shrink": ["com.demo.core.Obsoleto", "com.demo.core.BaseCalculo.anterior(I)I"]
+```
+
+Con la demo y la CLI compiladas, ejecutá desde la raíz del proyecto
+
+```sh
+./cli/build/install/nexo/bin/nexo unused --config examples/demo/shrink.json
+./cli/build/install/nexo/bin/nexo inspect --config examples/demo/shrink.json
+./cli/build/install/nexo/bin/nexo build --config examples/demo/shrink.json
+java -Xverify:all -jar examples/demo/build/reduced/demo-obf.jar
+```
+
+Revisá las líneas `REMOVE` antes de construir. Si queda una referencia a un elemento seleccionado, la operación falla antes de publicar archivos. En un ciclo puede ser necesario revisar el grupo completo. `report.json` registra las eliminaciones en `removed`, su motivo y los tamaños totales en bytes. El mapa solo contiene miembros renombrados que permanecen en el JAR.
+
+❓ La selección requiere conocer los consumidores externos y probar la aplicación. Conservá con `keep` los contratos dinámicos. Los recursos, campos individuales y métodos no privados quedan fuera de la selección.
