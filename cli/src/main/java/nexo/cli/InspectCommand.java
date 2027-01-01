@@ -6,6 +6,7 @@ import nexo.core.index.GlobalIndex;
 import nexo.core.plan.InspectionPlanner;
 import nexo.core.plan.PlanEntry;
 import nexo.core.rules.RuleSet;
+import nexo.core.usage.UsageAnalyzer;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -25,12 +26,16 @@ final class InspectCommand {
             out.printf("Opciones: alphabet=%s locals=%s integerExpressions=%s (%d clases incluidas)%n",
                     options.alphabet(), options.locals(), options.integerExpressions(), result.included().size());
         }
+        for (var removed : result.selection().removed()) {
+            out.println("REMOVE  " + removed.name() + " · " + removed.reason());
+        }
         for (PlanEntry entry : result.plan()) out.println(entry);
         out.printf("%n%d clase(s) en el JAR de entrada, %d línea(s) en el plan.%n",
-                result.count(), result.plan().size());
+                result.count(), result.plan().size() + result.selection().removed().size());
     }
 
-    record Analysis(int count, List<PlanEntry> plan, java.util.Set<String> included) {}
+    record Analysis(int count, List<PlanEntry> plan, java.util.Set<String> included,
+                    UsageAnalyzer.Selection selection) {}
 
     static Analysis analyze(NexoConfig config) throws IOException {
 
@@ -48,7 +53,12 @@ final class InspectCommand {
                 included.add(name);
             }
         }
-        return new Analysis(classes.size(), planner.plan(mainClassDotted), java.util.Set.copyOf(included));
+        var selection = UsageAnalyzer.select(config, index);
+        included.removeAll(selection.classes());
+        var plan = planner.plan(mainClassDotted).stream()
+                .filter(entry -> entry.member() == null || !selection.removes(entry.member()))
+                .toList();
+        return new Analysis(classes.size(), plan, java.util.Set.copyOf(included), selection);
     }
 
     private static String readMainClass(Path jarPath) throws IOException {

@@ -26,9 +26,15 @@
 
 ❓ Queda por evaluar la cobertura en aplicaciones que cargan clases por configuración externa.
 
+🧪 La [CI de v0.2.0](https://github.com/scasal5/nexo/actions/runs/53040965415) ejecutó el análisis en Linux y Windows.
+
 ## v0.2.1 · Eliminación opcional
 
-🔒 Requiere v0.2.0 y un análisis por método del despacho virtual y las dependencias dinámicas. La eliminación exige una opción explícita. Conservar elementos dudosos y rechazar una eliminación solicitada que contradiga una regla de protección. Los recursos se conservan hasta contar con reglas específicas y pruebas.
+🔒 La opción shrink enumera clases y métodos privados por nombre exacto. Los métodos de despacho virtual son raíces del análisis. Se rechazan selecciones con advertencias, símbolos protegidos o referencias residuales. Los recursos se conservan hasta contar con reglas específicas y pruebas.
+
+🧪 La [primera corrida](https://github.com/scasal5/nexo/actions/runs/53062006988) comparó dos builds reducidos de la demo, su salida y sus trazas. [ShrinkTest](cli/src/test/java/nexo/cli/ShrinkTest.java) ejecutó una aplicación de prueba con Apache Commons CSV 1.9.0 incluido en el JAR, reflexión y servicios. Las clases de la dependencia se mantuvieron fuera de la selección.
+
+❓ Falta validar la reducción del propio código de una aplicación externa antes de generalizar resultados o publicar una versión estable.
 
 🔒 Registrar cada eliminación, su motivo y los bytes reales antes y después. Exigir equivalencia en la demo y un proyecto externo, incluyendo recursos, servicios y reflexión. Mantener el mapa y la salida reproducibles.
 

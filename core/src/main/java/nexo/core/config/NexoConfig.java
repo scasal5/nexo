@@ -19,7 +19,19 @@ public record NexoConfig(
         List<String> keep,
         RenameConfig rename,
         boolean preserveLineNumbers,
-        Path configDir) {
+        Path configDir,
+        List<String> shrink) {
+
+    public NexoConfig {
+        shrink = List.copyOf(shrink);
+    }
+
+    public NexoConfig(long schemaVersion, Path input, Path outputDir, List<Path> classpath,
+                      int targetRelease, List<String> include, List<String> keep,
+                      RenameConfig rename, boolean preserveLineNumbers, Path configDir) {
+        this(schemaVersion, input, outputDir, classpath, targetRelease, include, keep,
+                rename, preserveLineNumbers, configDir, List.of());
+    }
 
     public record RenameConfig(boolean privateMethods, boolean privateFields, String alphabet,
                                boolean locals, boolean integerExpressions) {

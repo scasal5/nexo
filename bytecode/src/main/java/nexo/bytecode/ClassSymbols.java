@@ -1,6 +1,7 @@
 package nexo.bytecode;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -25,12 +26,13 @@ public record ClassSymbols(
         Set<String> referencedClasses,
         Set<Reference> references,
         UsageHints hints) {
-    public record UsageHints(boolean publicType, boolean annotated, boolean dynamicLookup, Set<String> literals) {}
+    public record UsageHints(boolean publicType, boolean annotated, boolean dynamicLookup, Set<String> literals,
+                             Map<Reference, Set<Reference>> calls) {}
 
     public ClassSymbols(String name, String parent, List<String> interfaces, int major,
                         List<MemberSymbol> members, Set<String> classes, Set<Reference> references) {
         this(name, parent, interfaces, major, members, classes, references,
-                new UsageHints(false, false, false, Set.of()));
+                new UsageHints(false, false, false, Set.of(), Map.of()));
     }
 
     public record Reference(String owner, String name, String descriptor) implements Comparable<Reference> {

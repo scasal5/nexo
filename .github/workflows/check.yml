@@ -77,6 +77,32 @@ jobs:
           if bash "$cli" retrace --mapping out1/mapping.json --trace raw.log --jar "$original" > rejected.log 2> reason.log; then exit 1; fi
           test ! -s rejected.log
           grep -q 'SHA-256' reason.log
+      - name: Shrink twice and verify output, mapping and diagnostics
+        shell: bash
+        run: |
+          set -eu
+          cli=cli/build/install/nexo/bin/nexo
+          config=examples/demo/shrink.json
+          bash "$cli" inspect --config "$config" > preview-shrink
+          test "$(grep -c '^REMOVE' preview-shrink)" -eq 2
+          test ! -e examples/demo/build/reduced
+          for n in 1 2; do
+            bash "$cli" build --config "$config"
+            mv examples/demo/build/reduced "reduced$n"
+          done
+          for file in demo-obf.jar report.json mapping.json; do
+            cmp "reduced1/$file" "reduced2/$file"
+          done
+          cat out1/report.json
+          cat reduced1/report.json
+          jar=reduced1/demo-obf.jar
+          test "$(wc -c < "$jar")" -lt "$(wc -c < out1/demo-obf.jar)"
+          java -Xverify:all -jar "$jar" > reduced-output
+          cmp expected reduced-output
+          if java -jar "$jar" error 2> reduced.log; then exit 1; fi
+          bash "$cli" retrace --mapping reduced1/mapping.json --trace reduced.log --jar "$jar" > reduced-restored.log
+          cmp original.log reduced-restored.log
+          sha256sum -c original.sha256
       - name: Compact Unicode preview and runtime verification
         shell: bash
         run: |

@@ -16,7 +16,8 @@ import java.util.*;
 import static nexo.cli.Mapping.digest;
 
 final class BuildCommand {
-    private record Report(int classes, int renamed, int kept, long inputBytes, long outputBytes) {}
+    private record Report(int classes, int renamed, int kept, long inputBytes, long outputBytes,
+                          List<nexo.core.usage.UsageAnalyzer.Finding> removed) {}
 
     void run(Path configFile, PrintStream out) throws IOException {
         var config = ConfigParser.parseFile(configFile);
@@ -25,6 +26,7 @@ final class BuildCommand {
         String original = digest(config.input());
         var analysis = InspectCommand.analyze(config);
         requireResolved(analysis);
+        var selection = analysis.selection();
         var names = new TreeMap<Reference, String>();
         var changes = new ArrayList<Change>();
         for (var decision : analysis.plan()) {
@@ -42,18 +44,20 @@ final class BuildCommand {
         try {
             JarTransformer.write(config.input(), jar, Map.copyOf(names), config.preserveLineNumbers(),
                     analysis.included(), config.rename().locals(), config.rename().integerExpressions(),
-                    () -> new NameAllocator(Set.of("this"), config.rename().alphabet())::next);
+                    () -> new NameAllocator(Set.of("this"), config.rename().alphabet())::next,
+                    selection.classes(), selection.methods());
             var result = InspectCommand.analyze(new NexoConfig(config.schemaVersion(), jar, dir,
                     config.classpath(), config.targetRelease(), config.include(), config.keep(),
                     config.rename(), config.preserveLineNumbers(), config.configDir()));
             requireResolved(result);
-            if (result.count() != analysis.count() || !original.equals(digest(config.input()))) {
+            if (result.count() != analysis.count() - selection.classes().size() || !original.equals(digest(config.input()))) {
                 throw new IOException("La entrada cambió durante el proceso");
             }
             var json = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
             var mapping = new Mapping(1, config.targetRelease(), original, digest(jar), List.copyOf(changes));
             var report = new Report(result.count(), names.size(), analysis.plan().size() - names.size(),
-                    Files.size(config.input()), Files.size(jar));
+                    Files.size(config.input()), Files.size(jar),
+                    selection.removed().isEmpty() ? null : selection.removed());
             Files.writeString(stage.resolve("mapping.json"), json.toJson(mapping) + "\n");
             Files.writeString(stage.resolve("report.json"), json.toJson(report) + "\n");
             // Same parent, no REPLACE_EXISTING. Never remove an existing user directory.
@@ -66,6 +70,7 @@ final class BuildCommand {
                 Files.deleteIfExists(stage);
             }
         }
+        if (!selection.removed().isEmpty()) out.println("Eliminaciones: " + selection.removed().size());
         out.println("JAR: " + dir.resolve(filename));
         out.println("Miembros renombrados: " + names.size() + " · Mapa: " + dir.resolve("mapping.json"));
     }

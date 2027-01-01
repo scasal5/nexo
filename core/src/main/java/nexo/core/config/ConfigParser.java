@@ -17,7 +17,7 @@ public final class ConfigParser {
 
     private static final Set<String> KNOWN_KEYS = Set.of(
             "schemaVersion", "input", "outputDir", "classpath", "targetRelease",
-            "include", "keep", "rename", "preserveLineNumbers");
+            "include", "keep", "rename", "preserveLineNumbers", "shrink");
 
     private static final Set<Integer> SUPPORTED_RELEASES = Set.of(17, 21);
 
@@ -120,6 +120,10 @@ public final class ConfigParser {
             throw new ConfigException("'input' no existe: " + input);
         }
 
+        List<String> shrink = map.containsKey("shrink") ? requireStringList(map, "shrink", false) : List.of();
+        if (shrink.stream().anyMatch(String::isBlank) || shrink.stream().distinct().count() != shrink.size()) {
+            throw new ConfigException("shrink contiene nombres vacíos o duplicados");
+        }
         return new NexoConfig(
                 schemaVersion,
                 input,
@@ -130,7 +134,7 @@ public final class ConfigParser {
                 List.copyOf(keep),
                 new NexoConfig.RenameConfig(privateMethods, privateFields, alphabet, locals, expressions),
                 preserveLineNumbers,
-                configDir);
+                configDir, shrink);
     }
 
     private static long requireLong(Map<String, Object> map, String key) {
